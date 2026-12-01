@@ -1,0 +1,117 @@
+<?php
+
+namespace Xsamratx\ElementFlow\Tests\Feature;
+
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
+use Xsamratx\ElementFlow\Report\TraceReport;
+use Xsamratx\ElementFlow\Storage\TraceStore;
+use Xsamratx\ElementFlow\Tests\Fixtures\app\CvController;
+use Xsamratx\ElementFlow\Tests\TestCase;
+
+class RecorderTest extends TestCase
+{
+    protected function defineRoutes($router): void
+    {
+        Route::get('/cvs/{id}', [CvController::class, 'show'])->name('cvs.show');
+        Route::post('/cvs', [CvController::class, 'store'])->name('cvs.store');
+        Route::get('/hello', fn () => '<html><body><h1>Hello</h1></body></html>');
+    }
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Schema::create('cvs', fn ($t) => [$t->id(), $t->string('title')]);
+        Schema::create('experiences', fn ($t) => [$t->id(), $t->integer('cv_id')]);
+        DB::table('cvs')->insert(['title' => 'My CV']);
+    }
+
+    public function test_requests_without_the_header_are_not_recorded(): void
+    {
+        $this->getJson('/cvs/1')->assertOk();
+
+        $this->assertSame([], app(TraceStore::class)->all());
+    }
+
+    public function test_it_records_route_controller_and_queries_exactly(): void
+    {
+        $this->getJson('/cvs/1', ['X-Element-Flow' => 'test-trace-1'])->assertOk();
+
+        $trace = app(TraceStore::class)->find('test-trace-1');
+        $request = $trace['requests'][0];
+
+        $this->assertSame('GET', $request['request']['method']);
+        $this->assertSame('cvs.show', $request['route']['name']);
+        $this->assertSame(CvController::class, $request['controller']['class']);
+        $this->assertSame('show', $request['controller']['method']);
+        $this->assertStringEndsWith('CvController.php', $request['controller']['file']);
+        $this->assertSame(200, $request['response']['status']);
+
+        $queries = array_values(array_filter($request['timeline'], fn ($t) => $t['type'] === 'query'));
+        $this->assertCount(5, $queries);
+
+        // Every query knows which line of YOUR code ran it.
+        $this->assertStringEndsWith('CvController.php', $queries[0]['caller'][0]['file']);
+        $this->assertSame(12, $queries[0]['caller'][0]['line']);
+    }
+
+    public function test_the_report_explains_the_flow_and_warns_about_n_plus_one(): void
+    {
+        $this->getJson('/cvs/1', ['X-Element-Flow' => 'test-trace-2']);
+
+        $report = TraceReport::make(app(TraceStore::class)->find('test-trace-2'));
+        $summary = implode(' ', $report['summary']);
+
+        $this->assertStringContainsString('GET /cvs/1', $summary);
+        $this->assertStringContainsString('CvController@show', $summary);
+
+        $warnings = implode(' ', array_column($report['warnings'], 'text'));
+        $this->assertStringContainsString('N+1', $warnings);
+        $this->assertNotEmpty($report['sections']);
+    }
+
+    public function test_validation_errors_and_form_request_rules_are_recorded(): void
+    {
+        $this->postJson('/cvs', [], ['X-Element-Flow' => 'test-trace-3'])->assertStatus(422);
+
+        $request = app(TraceStore::class)->find('test-trace-3')['requests'][0];
+
+        $this->assertSame(422, $request['response']['status']);
+        $this->assertArrayHasKey('title', $request['form_request']['rules']);
+        $this->assertArrayHasKey('title', $request['exception']['validation_errors']);
+    }
+
+    public function test_the_trace_field_also_works_for_forms_and_links(): void
+    {
+        $this->get('/hello?_element_flow=test-trace-4')->assertOk();
+
+        $this->assertNotNull(app(TraceStore::class)->find('test-trace-4'));
+    }
+
+    public function test_the_click_script_is_added_to_html_pages(): void
+    {
+        $this->get('/hello')->assertSee('element-flow/client.js', false);
+        $this->get('/element-flow/client.js')->assertOk()->assertSee('window.__ELEMENT_FLOW__', false);
+    }
+
+    public function test_the_web_screens_work(): void
+    {
+        $this->getJson('/cvs/1', ['X-Element-Flow' => 'test-trace-5']);
+
+        $this->get('/element-flow')->assertOk()->assertSee('test-trace-5');
+        $this->get('/element-flow/test-trace-5')->assertOk()->assertSee('In short')->assertSee('CvController@show');
+    }
+
+    public function test_alt_click_open_saves_the_element_and_scans_the_source(): void
+    {
+        $element = base64_encode(json_encode(['tag' => 'button', 'id' => 'generate-pdf', 'classes' => ['btn', 'btn-primary'], 'text' => 'Generate PDF']));
+
+        $this->get('/element-flow/open?id=test-trace-6&e='.$element)->assertRedirect('/element-flow/test-trace-6');
+
+        $element = app(TraceStore::class)->find('test-trace-6')['element'];
+        $this->assertSame('generate-pdf', $element['id']);
+        $this->assertStringEndsWith('edit.blade.php', $element['scan']['template'][0]['file']);
+    }
+}
