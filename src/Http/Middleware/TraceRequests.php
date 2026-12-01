@@ -1,0 +1,85 @@
+<?php
+
+namespace Xsamratx\ElementFlow\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Throwable;
+use Xsamratx\ElementFlow\Recorder\Recorder;
+use Xsamratx\ElementFlow\Storage\TraceStore;
+
+/**
+ * Runs around every request (global middleware) and does two jobs:
+ *
+ *  1. If the request belongs to an Alt+click (header X-Element-Flow or the
+ *     _element_flow field), record everything Laravel does and save it.
+ *  2. Add the small Alt+click script to HTML pages.
+ */
+class TraceRequests
+{
+    public function __construct(private Recorder $recorder, private TraceStore $store)
+    {
+    }
+
+    public function handle(Request $request, Closure $next): Response
+    {
+        // Never trace the Element Flow screens themselves.
+        if ($request->is(trim((string) config('element-flow.path', 'element-flow'), '/').'*')) {
+            return $next($request);
+        }
+
+        $traceId = $this->traceId($request);
+
+        if ($traceId === null) {
+            return $this->injectScript($request, $next($request));
+        }
+
+        $this->recorder->start($traceId, $request);
+
+        // The field is only for us, so your validation never sees it.
+        $request->query->remove('_element_flow');
+        $request->request->remove('_element_flow');
+
+        $response = $next($request);
+
+        try {
+            $user = $request->user();
+            $this->store->saveRequest($traceId, $this->recorder->finish($response, $user ? get_class($user).' #'.$user->getAuthIdentifier() : null));
+        } catch (Throwable) {
+            // Saving a trace must never break your app.
+        }
+
+        return $this->injectScript($request, $response);
+    }
+
+    private function traceId(Request $request): ?string
+    {
+        $id = $request->headers->get('X-Element-Flow') ?? $request->input('_element_flow');
+
+        return TraceStore::validId($id) ? $id : null;
+    }
+
+    private function injectScript(Request $request, Response $response): Response
+    {
+        if (! config('element-flow.inject_script', true) || $request->expectsJson()) {
+            return $response;
+        }
+
+        $type = (string) $response->headers->get('Content-Type');
+        $content = $response->getContent();
+
+        if (! str_contains($type, 'text/html') || ! is_string($content) || ! str_contains($content, '</body>') || str_contains($content, 'element-flow/client.js')) {
+            return $response;
+        }
+
+        $src = url(trim((string) config('element-flow.path', 'element-flow'), '/').'/client.js');
+        $tag = '<script src="'.e($src).'" defer></script>';
+        $position = strripos($content, '</body>');
+
+        $response->setContent(substr($content, 0, $position).$tag.substr($content, $position));
+        $response->headers->remove('Content-Length');
+
+        return $response;
+    }
+}
