@@ -45,6 +45,9 @@ class Paths
 
     /**
      * A link that opens the file at the line in the configured editor.
+     *
+     *   Windows: vscode://file/D:/SAMRAT/PROJECTS/app/routes/web.php:12
+     *   Linux:   vscode://file/home/samrat/www/app/routes/web.php:12
      */
     public static function editorLink(?string $file, ?int $line = null): ?string
     {
@@ -54,15 +57,26 @@ class Paths
 
         $path = self::local($file);
         $line = max(1, (int) $line);
-        $encoded = str_replace('%2F', '/', rawurlencode($path));
+
+        // "/home/x" and "D:/x" both become "/home/x" and "/D:/x", so every link has one slash after "file".
+        $slashed = str_starts_with($path, '/') ? $path : '/'.$path;
 
         return match (config('element-flow.editor', 'vscode')) {
-            'cursor' => "cursor://file/{$encoded}:{$line}",
-            'phpstorm' => "phpstorm://open?file={$encoded}&line={$line}",
-            'idea' => "idea://open?file={$encoded}&line={$line}",
-            'sublime' => "subl://open?url=file://{$encoded}&line={$line}",
-            default => "vscode://file/{$encoded}:{$line}",
+            'cursor' => 'cursor://file'.self::encodePath($slashed).':'.$line,
+            'phpstorm' => 'phpstorm://open?file='.self::encodePath($path).'&line='.$line,
+            'idea' => 'idea://open?file='.self::encodePath($path).'&line='.$line,
+            'sublime' => 'subl://open?url=file://'.self::encodePath($slashed).'&line='.$line,
+            default => 'vscode://file'.self::encodePath($slashed).':'.$line,
         };
+    }
+
+    /**
+     * Encode only what would break a link (spaces, #, ?, %, non-English letters...).
+     * Slashes and the ":" after a Windows drive letter stay readable.
+     */
+    public static function encodePath(string $path): string
+    {
+        return str_replace(['%2F', '%3A'], ['/', ':'], rawurlencode($path));
     }
 
     public static function normalize(string $path): string

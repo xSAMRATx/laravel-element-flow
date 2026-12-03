@@ -4,6 +4,13 @@
 
 - Light / Dark / System switch on the web screens, saved in the browser, no flash on load. System follows your computer live.
 - Ctrl/Cmd+click or middle-click on an editor link opens it anyway and shows a one-time "plain click" tip.
+- Cleaner editor links: `vscode://file/D:/...` on Windows (the drive colon is no longer encoded as `%3A`) and one slash on Linux. Spaces, `#` and `&` in paths are encoded. Same in the Alt+Shift+click script.
+- The Alt+click outline and hint are readable on light and dark pages, and the hint stays on screen near the right edge.
+- Fix: a click that sends a request the page had sent once just before (a "Reload" or "Load more" button) is traced again. Only requests repeated 2+ times before the click count as background polling.
+- Long file paths, URLs and SQL wrap inside the cards on phone screens; the history table can't push the page sideways.
+- `/element-flow/locate` only answers pages on this computer (localhost, 127.0.0.1, *.test, *.localhost), so other websites can't read your file paths.
+- Routes that merely start with the screen name (like `/element-flowers`) are traced normally.
+- Clicks that never reach Laravel also count towards the 50-trace limit.
 
 ## v0.1.0 (first release)
 

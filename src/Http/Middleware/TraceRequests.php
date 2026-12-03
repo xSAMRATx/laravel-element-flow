@@ -24,8 +24,10 @@ class TraceRequests
 
     public function handle(Request $request, Closure $next): Response
     {
-        // Never trace the Element Flow screens themselves.
-        if ($request->is(trim((string) config('element-flow.path', 'element-flow'), '/').'*')) {
+        // Never trace the Element Flow screens themselves (/element-flow and /element-flow/...).
+        $screens = trim((string) config('element-flow.path', 'element-flow'), '/');
+
+        if ($request->is($screens, $screens.'/*')) {
             return $next($request);
         }
 
@@ -69,11 +71,12 @@ class TraceRequests
         $type = (string) $response->headers->get('Content-Type');
         $content = $response->getContent();
 
-        if (! str_contains($type, 'text/html') || ! is_string($content) || ! str_contains($content, '</body>') || str_contains($content, 'element-flow/client.js')) {
+        $src = url(trim((string) config('element-flow.path', 'element-flow'), '/').'/client.js');
+
+        if (! str_contains($type, 'text/html') || ! is_string($content) || stripos($content, '</body>') === false || str_contains($content, $src)) {
             return $response;
         }
 
-        $src = url(trim((string) config('element-flow.path', 'element-flow'), '/').'/client.js');
         $tag = '<script src="'.e($src).'" defer></script>';
         $position = strripos($content, '</body>');
 
