@@ -32,6 +32,7 @@ class TraceStore
     public function saveElement(string $id, array $element): void
     {
         $this->write($id, 'element.json', $element);
+        $this->prune(); // clicks that never reach Laravel still count towards the limit
     }
 
     public function saveRequest(string $id, array $request): void

@@ -28,7 +28,7 @@ That's it. Nothing to register and no config needed. It is active when `APP_ENV=
 ## 30-second quick start
 
 1. Run your app as usual (`php artisan serve`, plus `npm run dev` if you use Vite).
-2. Open any page. Hold **Alt** and move the mouse: the element under the mouse gets a blue outline.
+2. Open any page. Hold **Alt** and move the mouse: the element under the mouse gets a cyan outline with a dark hint above it (easy to see on light and dark pages).
 3. **Alt+click** a button, for example "Generate PDF". Your app does its normal work, and a new tab opens with the full flow.
 4. **Alt+Shift+click** an element to jump straight to its source line in your editor.
 
@@ -215,12 +215,14 @@ Or publish the config file: `php artisan vendor:publish --tag=element-flow-confi
 3. The source scanner searches your files for the element's id, classes and text to find the template, CSS and JavaScript.
 4. Everything is saved as JSON in `storage/element-flow/` and shown as a tree.
 
+Editor links look like `vscode://file/D:/SAMRAT/PROJECTS/app/routes/web.php:12` on Windows and `vscode://file/home/samrat/www/app/routes/web.php:12` on Linux. They are built from where the project is on that computer, so the same install works on both without any setting.
+
 ## Limits (honest list)
 
 - **Frontend parts are best-effort.** Template, CSS and JavaScript are found by searching text. Dynamic class names, generated ids or very generic text ("Save") can match more than one place; you'll see up to 5 candidates, best first. Use the Vite plugin (or Blade) to get exact element lines.
 - The click handler chain follows named functions up to 2 levels deep. Handlers in minified or `node_modules` files are not followed.
 - Inline `$request->validate([...])` rules are not listed (FormRequest rules are). Validation **errors** are always shown.
-- Requests sent more than 1.5 s after the click are not included (raise `ELEMENT_FLOW_WINDOW_MS` for slow pages). Requests the page was already repeating before the click (polling, auto-preview) are skipped on purpose.
+- Requests sent more than 1.5 s after the click are not included (raise `ELEMENT_FLOW_WINDOW_MS` for slow pages). Requests the page was already repeating before the click (sent 2+ times in the 5 s before it, like polling or auto-preview) are skipped on purpose.
 - Global middleware and framework classes are shown but not explained line by line; the focus is your own code.
 - Blade annotation also adds `data-ef-src` attributes in HTML emails and PDFs rendered locally. It's harmless, and you can turn it off with `ELEMENT_FLOW_ANNOTATE_BLADE=false`.
 - Nuxt 2 / webpack builds don't get exact lines (no Vite), but the scanner and the backend recorder work the same.

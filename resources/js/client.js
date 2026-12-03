@@ -25,9 +25,14 @@
 
     var box = document.createElement('div');
     box.setAttribute('data-element-flow-ui', '');
-    box.style.cssText = 'position:fixed;pointer-events:none;z-index:2147483647;border:2px solid #22d3ee;background:rgba(34,211,238,.12);border-radius:3px;display:none;';
+    // Colours that stay visible on ANY page, light or dark: a cyan line with a thin
+    // white ring and a dark ring around it, and a hint with its own solid dark background.
+    box.style.cssText = 'position:fixed;pointer-events:none;z-index:2147483647;box-sizing:border-box;border:2px solid #06b6d4;'
+        + 'box-shadow:0 0 0 1px #fff,0 0 0 3px rgba(15,23,42,.85);background:rgba(6,182,212,.12);border-radius:3px;display:none;';
     var label = document.createElement('div');
-    label.style.cssText = 'position:absolute;left:0;top:-22px;font:12px/18px system-ui,sans-serif;background:#0e7490;color:#fff;padding:0 6px;border-radius:3px;white-space:nowrap;';
+    label.style.cssText = 'position:absolute;left:0;top:-26px;box-sizing:border-box;font:600 12px/18px system-ui,-apple-system,"Segoe UI",sans-serif;'
+        + 'background:#0f172a;color:#f8fafc;border:1px solid #06b6d4;padding:1px 7px;border-radius:4px;white-space:nowrap;'
+        + 'max-width:calc(100vw - 8px);overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 8px rgba(0,0,0,.35);letter-spacing:0;text-transform:none;';
     box.appendChild(label);
 
     function showBox(el) {
@@ -38,8 +43,14 @@
         box.style.top = r.top + 'px';
         box.style.width = r.width + 'px';
         box.style.height = r.height + 'px';
-        label.style.top = r.top < 24 ? (r.height + 2) + 'px' : '-22px'; // keep the hint on screen
         label.textContent = describe(el) + '  ·  Alt+click: trace  ·  Alt+Shift+click: open code';
+        // Keep the hint on screen: below the element when it is at the top,
+        // and moved left when the element is near the right edge.
+        // (inside the box when the element fills the whole screen).
+        label.style.top = r.top >= 28 ? '-26px' : (r.bottom + 26 <= window.innerHeight ? (r.height + 4) + 'px' : '4px');
+        label.style.left = '0px';
+        var overflow = r.left + label.offsetWidth - (window.innerWidth - 4);
+        label.style.left = overflow > 0 ? Math.max(4 - r.left, -overflow) + 'px' : '0px';
     }
 
     function hideBox() {
@@ -103,7 +114,7 @@
 
     // Some pages send the same request again and again (polling, auto-preview, live search).
     // Those are not caused by the click, so we remember what was sent in the
-    // seconds BEFORE the click and do not tag those again.
+    // seconds BEFORE the click and do not tag requests that were repeating.
     var recent = []; // [{key: 'POST /api/x', at: 123}]
     var clickedAt = 0;
 
@@ -123,8 +134,11 @@
         }
     }
 
+    // "Background" = the page sent this same request at least twice in the 5 seconds
+    // before the click (polling, auto-preview). A request sent only once, like the
+    // list a page loads when it opens, can still be caused by the click (a Reload button).
     function isBackground(key) {
-        return recent.some(function (r) { return r.key === key && r.at < clickedAt && clickedAt - r.at < 5000; });
+        return recent.filter(function (r) { return r.key === key && r.at < clickedAt && clickedAt - r.at < 5000; }).length >= 2;
     }
 
     function shouldTag(method, url) {
@@ -205,17 +219,24 @@
             .catch(function () { alert('Element Flow: the Laravel app did not answer.'); });
     }
 
+    // Same link format as Paths::editorLink() in PHP:
+    //   Windows: vscode://file/D:/project/app/X.php:12   Linux: vscode://file/home/me/project/app/X.php:12
     function editorLink(file, line) {
         var absolute = /^([A-Za-z]:)?[\\/]/.test(file);
-        var path = (absolute ? file : String(settings.projectPath).replace(/\/$/, '') + '/' + file).replace(/\\/g, '/');
-        var encoded = encodeURI(path);
+        var path = (absolute ? file : String(settings.projectPath).replace(/[\\/]$/, '') + '/' + file).replace(/\\/g, '/');
+        var slashed = path.charAt(0) === '/' ? path : '/' + path;
         switch (settings.editor) {
-            case 'cursor': return 'cursor://file/' + encoded + ':' + line;
-            case 'phpstorm': return 'phpstorm://open?file=' + encoded + '&line=' + line;
-            case 'idea': return 'idea://open?file=' + encoded + '&line=' + line;
-            case 'sublime': return 'subl://open?url=file://' + encoded + '&line=' + line;
-            default: return 'vscode://file/' + encoded + ':' + line;
+            case 'cursor': return 'cursor://file' + encodePath(slashed) + ':' + line;
+            case 'phpstorm': return 'phpstorm://open?file=' + encodePath(path) + '&line=' + line;
+            case 'idea': return 'idea://open?file=' + encodePath(path) + '&line=' + line;
+            case 'sublime': return 'subl://open?url=file://' + encodePath(slashed) + '&line=' + line;
+            default: return 'vscode://file' + encodePath(slashed) + ':' + line;
         }
+    }
+
+    // Encode only what would break a link (spaces, #, ?, %...). Keep "/" and the drive ":".
+    function encodePath(path) {
+        return encodeURIComponent(path).replace(/%2F/g, '/').replace(/%3A/g, ':');
     }
 
     // ------------------------------------------------------------------

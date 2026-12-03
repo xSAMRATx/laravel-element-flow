@@ -27,7 +27,8 @@
     .wrap { max-width:1100px; margin:0 auto; padding:20px 16px 60px; }
     header.top { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:18px; }
     header.top h1 { font-size:20px; margin:0; } header.top h1 span { color:var(--accent); }
-    .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin-bottom:14px; }
+    /* overflow-wrap:anywhere lets long file paths, URLs and SQL break onto the next line instead of sticking out on a phone. */
+    .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin-bottom:14px; overflow-wrap:anywhere; }
     .muted { color:var(--muted); } .small { font-size:13px; }
     .btn { display:inline-block; border:1px solid var(--line); background:var(--card); color:var(--text); border-radius:7px; padding:5px 11px; font:inherit; font-size:13px; cursor:pointer; }
     .btn:hover { border-color:var(--accent); }
@@ -77,14 +78,16 @@
     function handle(event) {
         var link = event.target.closest && event.target.closest('a[href]');
         if (!link || !editors.test(link.getAttribute('href'))) return;
-        var special = event.ctrlKey || event.metaKey || event.button === 1;
-        if (!special) return; // a plain click already works
+        var special = event.type === 'auxclick' ? event.button === 1 : (event.ctrlKey || event.metaKey);
+        if (!special) return; // a plain click already works (and right-click keeps its menu)
 
         event.preventDefault();
         window.location.href = link.href;
 
-        if (sessionStorage.getItem('ef-tip-shown')) return;
-        sessionStorage.setItem('ef-tip-shown', '1');
+        try {
+            if (sessionStorage.getItem('ef-tip-shown')) return;
+            sessionStorage.setItem('ef-tip-shown', '1');
+        } catch (e) { /* storage blocked: just show the tip */ }
         document.getElementById('ef-tip').hidden = false;
     }
 

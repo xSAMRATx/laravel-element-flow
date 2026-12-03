@@ -69,7 +69,23 @@ class TraceController extends Controller
             'file' => $found['file'] ?? null,
             'line' => $found['line'] ?? null,
             'link' => $found ? Paths::editorLink($found['file'], $found['line']) : null,
-        ], 200, ['Access-Control-Allow-Origin' => '*']);
+        ], 200, $this->localCors($request));
+    }
+
+    /**
+     * A separate frontend (for example Nuxt on localhost:3000) may ask /locate.
+     * Only pages on this computer are allowed, so other websites can't read your file paths.
+     */
+    private function localCors(Request $request): array
+    {
+        $origin = (string) $request->headers->get('Origin');
+        $host = trim((string) parse_url($origin, PHP_URL_HOST), '[]');
+
+        $local = in_array($host, ['localhost', '127.0.0.1', '::1', $request->getHost()], true)
+            || str_ends_with($host, '.localhost')
+            || str_ends_with($host, '.test'); // Laravel Herd / Valet sites
+
+        return $origin !== '' && $local ? ['Access-Control-Allow-Origin' => $origin, 'Vary' => 'Origin'] : [];
     }
 
     public function pin(string $id)

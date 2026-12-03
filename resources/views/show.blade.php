@@ -6,7 +6,7 @@
 <style>
     .summary li { margin:4px 0; }
     .warn { background:var(--warnbg); border-color:var(--warn); } .warn li { margin:6px 0; }
-    .warn pre { margin:4px 0 0; white-space:pre-wrap; }
+    .warn pre { margin:4px 0 0; white-space:pre-wrap; overflow-wrap:anywhere; }
     h2 { font-size:16px; margin:0 0 8px; } h2 .num { color:var(--accent); margin-right:6px; }
     ul.steps { list-style:none; margin:0; padding-left:18px; border-left:1px dashed var(--line); }
     .card > ul.steps { padding-left:4px; border-left:0; }

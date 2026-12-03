@@ -15,13 +15,13 @@
         <p><strong>No traces yet.</strong></p>
         <ol>
             <li>Open any page of your app (it must be served by this Laravel app, or include <code>{{ url(config('element-flow.path', 'element-flow').'/client.js') }}</code>).</li>
-            <li>Hold <strong>Alt</strong>, move the mouse over a button (it gets a blue outline) and click it.</li>
+            <li>Hold <strong>Alt</strong>, move the mouse over a button (it gets a cyan outline) and click it.</li>
             <li>A new tab opens here with the full flow: the element, its code, CSS, JavaScript, and everything Laravel did.</li>
         </ol>
         <p class="muted small">No browser? Run <code>php artisan element-flow:trace /some-url</code>.</p>
     </div>
 @else
-    <div class="card" style="padding:4px 12px">
+    <div class="card" style="padding:4px 12px;overflow-x:auto">
         <table>
             <tr><th>When</th><th>What</th><th>Requests</th><th>Status</th><th></th></tr>
             @foreach ($traces as $item)
