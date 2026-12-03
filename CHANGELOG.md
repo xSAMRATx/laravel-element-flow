@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Light / Dark / System switch on the web screens, saved in the browser, no flash on load. System follows your computer live.
+- Ctrl/Cmd+click or middle-click on an editor link opens it anyway and shows a one-time "plain click" tip.
+
 ## v0.1.0 (first release)
 
 - Alt+click any element: what it is, where it is written, its CSS rules, the JavaScript that runs, and every Laravel request it causes.

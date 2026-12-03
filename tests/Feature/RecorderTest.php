@@ -114,6 +114,17 @@ class RecorderTest extends TestCase
             ->assertSee("addEventListener('auxclick'", false);
     }
 
+    public function test_pages_have_the_light_dark_system_switch(): void
+    {
+        $html = $this->get('/element-flow')->assertOk()->getContent();
+
+        $this->assertStringContainsString('id="ef-theme"', $html);
+        $this->assertStringContainsString('data-choice="dark"', $html);
+        $this->assertStringContainsString('data-choice="system"', $html);
+        $this->assertStringContainsString("localStorage.getItem('ef-theme')", $html);
+        $this->assertStringContainsString('[data-theme=dark]', $html);
+    }
+
     public function test_alt_click_open_saves_the_element_and_scans_the_source(): void
     {
         $element = base64_encode(json_encode(['tag' => 'button', 'id' => 'generate-pdf', 'classes' => ['btn', 'btn-primary'], 'text' => 'Generate PDF']));
