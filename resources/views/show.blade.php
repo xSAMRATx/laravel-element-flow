@@ -51,7 +51,7 @@
         <ul>
             @foreach ($report['warnings'] as $warning)
                 <li>{{ $warning['text'] }}
-                    @if ($warning['file']) <a class="loc" href="{{ \Xsamratx\ElementFlow\Support\Paths::editorLink($warning['file'], $warning['line']) }}">{{ $warning['file'] }}:{{ $warning['line'] }}</a> @endif
+                    @if ($warning['file']) <a class="loc" href="{{ \Xsamratx\ElementFlow\Support\Paths::editorLink($warning['file'], $warning['line']) }}" title="Click to open in your editor">{{ $warning['file'] }}:{{ $warning['line'] }}</a> @endif
                     @if ($warning['sql']) <pre class="mono small">{{ $warning['sql'] }}</pre> @endif
                 </li>
             @endforeach

@@ -5,7 +5,7 @@
             <span class="text">{{ $step['text'] }}</span>
             @if ($step['tag']) <span class="tag {{ $step['tag'] }}" title="{{ $step['tag'] === 'exact' ? 'Recorded live by Laravel' : 'Found by searching your files (best guess)' }}">{{ $step['tag'] }}</span> @endif
             @if ($step['file'])
-                <a class="loc" href="{{ \Xsamratx\ElementFlow\Support\Paths::editorLink($step['file'], $step['line']) }}" title="Open in your editor">{{ $step['file'] }}{{ $step['line'] ? ':'.$step['line'] : '' }}</a>
+                <a class="loc" href="{{ \Xsamratx\ElementFlow\Support\Paths::editorLink($step['file'], $step['line']) }}" title="Click to open in your editor">{{ $step['file'] }}{{ $step['line'] ? ':'.$step['line'] : '' }}</a>
             @endif
         </span>
     </div>

@@ -2,7 +2,7 @@
 
 **Alt+click any button in your Laravel app and see its whole journey, step by step, with `file:line` for every step.**
 
-You get the HTML element, where it is written, its CSS, the JavaScript that runs, the request it sends, and then everything Laravel does: route, middleware, controller, validation, permissions, database queries, events, jobs, mail, views and the response. Every `file:line` is a link that opens that exact line in your editor.
+You get the HTML element, where it is written, its CSS, the JavaScript that runs, the request it sends, and then everything Laravel does: route, middleware, controller, validation, permissions, database queries, events, jobs, mail, views and the response. Every `file:line` is a link that opens that exact line in your editor (a plain click on the web page; Ctrl+click is only for the terminal output).
 
 It is made for **learning and understanding code**: your own old code, a new project at work, or a big codebase you just joined.
 
@@ -130,7 +130,7 @@ Errors point at the real line, even inside Blade views (`resources/views/cv/sect
 | `php artisan element-flow:pin {id}` | Keep a trace forever (`--unpin` to undo) |
 | `php artisan element-flow:clear` | Delete traces (pinned ones stay; `--all` removes them too) |
 
-Paths are printed as `app/Http/Controllers/CvController.php:90`, so in the VS Code terminal you can **Ctrl+click** them.
+Paths are printed as `app/Http/Controllers/CvController.php:90`, so in the VS Code terminal you can **Ctrl+click** them. On the `/element-flow` web page use a **plain click**: browsers send Ctrl+click to a background tab, where editor links do nothing, so the page opens the link anyway and shows a short tip.
 
 ## What is recorded
 

@@ -104,6 +104,16 @@ class RecorderTest extends TestCase
         $this->get('/element-flow/test-trace-5')->assertOk()->assertSee('In short')->assertSee('CvController@show');
     }
 
+    public function test_trace_page_has_the_plain_click_tip(): void
+    {
+        $this->getJson('/cvs/1', ['X-Element-Flow' => 'test-trace-7']);
+
+        $this->get('/element-flow/test-trace-7')->assertOk()
+            ->assertSee('a plain click opens your editor', false)
+            ->assertSee('Click to open in your editor', false)
+            ->assertSee("addEventListener('auxclick'", false);
+    }
+
     public function test_alt_click_open_saves_the_element_and_scans_the_source(): void
     {
         $element = base64_encode(json_encode(['tag' => 'button', 'id' => 'generate-pdf', 'classes' => ['btn', 'btn-primary'], 'text' => 'Generate PDF']));
