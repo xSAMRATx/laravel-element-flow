@@ -34,6 +34,8 @@ That's it. Nothing to register and no config needed. It is active when `APP_ENV=
 
 All traces: `http://localhost:8000/element-flow`
 
+The page has a **Light / Dark / System** switch at the top right. Your choice is saved in the browser; System follows your computer.
+
 No browser? Trace a URL from the terminal:
 
 ```bash
