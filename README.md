@@ -24,12 +24,12 @@ It's a dev-only package, so install it with `--dev`. Requires PHP 8.2+ and Larav
 Until the package is on Packagist, tell Composer where to find it, then require it:
 
 ```bash
-composer config repositories.element-flow vcs https://github.com/xSAMRATx/laravel-element-flow
+composer config repositories.element-flow '{"type": "vcs", "url": "https://github.com/xSAMRATx/laravel-element-flow", "no-api": true}'
 composer require xsamratx/laravel-element-flow:dev-master --dev
 php artisan view:clear
 ```
 
-The first line adds a `repositories` entry to your project's `composer.json`. Commit it if your team should get the package too.
+The first line adds a `repositories` entry to your project's `composer.json`. `"no-api": true` makes Composer download with plain git instead of the GitHub API, so you won't hit GitHub's 60-calls-per-hour limit or get asked for a token. Commit it if your team should get the package too.
 
 ### Option B: from Packagist (once it's published)
 
