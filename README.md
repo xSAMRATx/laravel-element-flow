@@ -17,8 +17,43 @@ It is made for **learning and understanding code**: your own old code, a new pro
 
 ## Install
 
+It's a dev-only package, so install it with `--dev`. Requires PHP 8.2+ and Laravel 11 or 12.
+
+### Option A: straight from GitHub (works now)
+
+Until the package is on Packagist, tell Composer where to find it, then require it:
+
+```bash
+composer config repositories.element-flow vcs https://github.com/xSAMRATx/laravel-element-flow
+composer require xsamratx/laravel-element-flow:dev-master --dev
+php artisan view:clear
+```
+
+The first line adds a `repositories` entry to your project's `composer.json`. Commit it if your team should get the package too.
+
+### Option B: from Packagist (once it's published)
+
 ```bash
 composer require xsamratx/laravel-element-flow --dev
+php artisan view:clear
+```
+
+Moving from Option A to B later? Remove the GitHub entry first: `composer config --unset repositories.element-flow`.
+
+### Update to the latest version
+
+```bash
+composer update xsamratx/laravel-element-flow
+php artisan view:clear
+```
+
+Then hard-refresh the browser (Ctrl+F5).
+
+### Remove
+
+```bash
+composer remove xsamratx/laravel-element-flow --dev
+php artisan view:clear
 ```
 
 That's it. Nothing to register and no config needed. It is active when `APP_ENV=local` and `APP_DEBUG=true`.
