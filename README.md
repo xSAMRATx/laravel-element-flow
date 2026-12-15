@@ -282,3 +282,7 @@ vendor/bin/phpunit
 ## License
 
 MIT. Made by [MD. ABDUL AZIZ SAMRAT](https://xsamratx.github.io/).
+
+## Maintainer
+
+Publishing checklist (Windows test, tagging, Packagist): [docs/PUBLISH.md](docs/PUBLISH.md).

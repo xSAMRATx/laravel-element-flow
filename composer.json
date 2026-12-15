@@ -1,7 +1,15 @@
 {
     "name": "xsamratx/laravel-element-flow",
     "description": "Alt+click any button in your Laravel app and see its full flow: HTML, CSS, JavaScript, route, middleware, controller, queries, views and response, with file:line links that open in your editor.",
-    "keywords": ["laravel", "debug", "trace", "flow", "developer-tools", "learning", "dev"],
+    "keywords": [
+        "laravel",
+        "debug",
+        "trace",
+        "flow",
+        "developer-tools",
+        "learning",
+        "dev"
+    ],
     "homepage": "https://github.com/xSAMRATx/laravel-element-flow",
     "license": "MIT",
     "type": "library",
@@ -47,5 +55,9 @@
         "sort-packages": true
     },
     "minimum-stability": "stable",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "support": {
+        "issues": "https://github.com/xSAMRATx/laravel-element-flow/issues",
+        "source": "https://github.com/xSAMRATx/laravel-element-flow"
+    }
 }
