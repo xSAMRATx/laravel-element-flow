@@ -32,11 +32,11 @@ class Recorder
             'recorded_at' => date('c'),
             'request' => [
                 'method' => $request->method(),
-                'url' => $request->fullUrl(),
+                'url' => self::maskUrl($request->fullUrl()),
                 'path' => '/'.ltrim($request->path(), '/'),
                 'ajax' => $request->ajax() || $request->expectsJson(),
                 'content_type' => $request->headers->get('Content-Type'),
-                'input' => $this->safeInput($request),
+                'input' => self::maskValues($request->except(['_element_flow'])),
                 'files' => $this->files($request),
             ],
             'route' => null,
@@ -170,23 +170,51 @@ class Recorder
         return $info;
     }
 
-    private function safeInput(Request $request): array
+    /**
+     * Hide secret values in a URL query string, for example ?api_token=...
+     * The path and harmless parameters stay, so the trace is still readable.
+     */
+    public static function maskUrl(string $url): string
     {
-        $hidden = array_map('strtolower', (array) config('element-flow.hide_fields', []));
-        $input = $request->except(['_element_flow']);
+        $parts = parse_url($url);
 
-        return $this->mask($input, $hidden);
+        if (! isset($parts['query'])) {
+            return $url;
+        }
+
+        parse_str($parts['query'], $query);
+        $parts['query'] = str_replace(urlencode('••••••'), '••••••', http_build_query(self::maskValues($query)));
+
+        return (isset($parts['scheme']) ? $parts['scheme'].'://' : '')
+            .($parts['user'] ?? '').(isset($parts['pass']) ? ':••••••' : '').(isset($parts['user']) ? '@' : '')
+            .($parts['host'] ?? '').(isset($parts['port']) ? ':'.$parts['port'] : '')
+            .($parts['path'] ?? '').'?'.$parts['query']
+            .(isset($parts['fragment']) ? '#'.$parts['fragment'] : '');
     }
 
-    private function mask(array $input, array $hidden, int $depth = 0): array
+    /**
+     * A field is secret when the config lists it, or its name simply looks
+     * secret: new_password, access_token, otp_code and friends. Masking one
+     * harmless field too much is fine; leaking a real secret is not.
+     */
+    private static function isSecret(string $key): bool
+    {
+        $key = strtolower($key);
+        $hidden = array_map('strtolower', (array) config('element-flow.hide_fields', []));
+
+        return in_array($key, $hidden, true)
+            || preg_match('~password|passwd|token|secret|api_?key|otp|cvv|card|authorization|cookie|session~', $key) === 1;
+    }
+
+    private static function maskValues(array $input, int $depth = 0): array
     {
         $out = [];
 
         foreach (array_slice($input, 0, 50, true) as $key => $value) {
-            if (in_array(strtolower((string) $key), $hidden, true)) {
+            if (self::isSecret((string) $key)) {
                 $out[$key] = '••••••';
             } elseif (is_array($value)) {
-                $out[$key] = $depth < 3 ? $this->mask($value, $hidden, $depth + 1) : '[…]';
+                $out[$key] = $depth < 3 ? self::maskValues($value, $depth + 1) : '[…]';
             } elseif (is_scalar($value) || $value === null) {
                 $out[$key] = is_string($value) && mb_strlen($value) > 120 ? mb_substr($value, 0, 120).'…' : $value;
             } else {

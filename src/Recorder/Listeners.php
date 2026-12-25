@@ -46,7 +46,7 @@ class Listeners
             'Illuminate\Cache\Events\KeyWritten' => fn ($e) => $this->add('cache', ['action' => 'write', 'key' => $e->key]),
             'Illuminate\Cache\Events\KeyForgotten' => fn ($e) => $this->add('cache', ['action' => 'forget', 'key' => $e->key]),
             'Illuminate\Http\Client\Events\ResponseReceived' => fn ($e) => $this->add('http', [
-                'method' => $e->request->method(), 'url' => $e->request->url(), 'status' => $e->response->status(),
+                'method' => $e->request->method(), 'url' => Recorder::maskUrl($e->request->url()), 'status' => $e->response->status(),
             ]),
             'Illuminate\Log\Events\MessageLogged' => fn ($e) => $this->add('log', ['level' => $e->level, 'message' => mb_substr((string) $e->message, 0, 300)]),
         ];

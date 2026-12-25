@@ -2,7 +2,11 @@
 
 namespace Xsamratx\ElementFlow\Http\Controllers;
 
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Xsamratx\ElementFlow\Report\TraceReport;
 use Xsamratx\ElementFlow\Scanner\SourceScanner;
@@ -18,14 +22,14 @@ class TraceController extends Controller
     {
     }
 
-    public function index()
+    public function index(): View
     {
         $traces = array_map(fn ($trace) => ['trace' => $trace, 'report' => TraceReport::make($trace)], $this->store->all());
 
         return view('element-flow::index', ['traces' => $traces]);
     }
 
-    public function show(string $id)
+    public function show(string $id): View
     {
         $trace = $this->store->find($id);
         abort_if($trace === null, 404, 'Trace not found. It may have been cleared.');
@@ -33,7 +37,7 @@ class TraceController extends Controller
         return view('element-flow::show', ['trace' => $trace, 'report' => TraceReport::make($trace)]);
     }
 
-    public function json(string $id)
+    public function json(string $id): JsonResponse
     {
         $trace = $this->store->find($id);
         abort_if($trace === null, 404);
@@ -45,7 +49,7 @@ class TraceController extends Controller
      * Opened in a new tab by the Alt+click script. Saves what was clicked,
      * scans your source files for it, then shows the trace page.
      */
-    public function open(Request $request)
+    public function open(Request $request): RedirectResponse
     {
         $id = (string) $request->query('id');
         abort_unless(TraceStore::validId($id), 422, 'Invalid trace id.');
@@ -60,7 +64,7 @@ class TraceController extends Controller
     /**
      * Alt+Shift+click: find where the element is written and send the editor link back.
      */
-    public function locate(Request $request)
+    public function locate(Request $request): JsonResponse
     {
         $element = $this->element($request);
         $found = SourceScanner::fromConfig()->scan($element)['template'][0] ?? null;
@@ -88,7 +92,7 @@ class TraceController extends Controller
         return $origin !== '' && $local ? ['Access-Control-Allow-Origin' => $origin, 'Vary' => 'Origin'] : [];
     }
 
-    public function pin(string $id)
+    public function pin(string $id): RedirectResponse
     {
         $trace = $this->store->find($id);
         abort_if($trace === null, 404);
@@ -97,14 +101,14 @@ class TraceController extends Controller
         return back();
     }
 
-    public function destroy(string $id)
+    public function destroy(string $id): RedirectResponse
     {
         $this->store->delete($id);
 
         return redirect()->route('element-flow.index');
     }
 
-    public function clear()
+    public function clear(): RedirectResponse
     {
         $this->store->clear();
 
@@ -114,7 +118,7 @@ class TraceController extends Controller
     /**
      * The Alt+click browser script, with a few settings it needs.
      */
-    public function client()
+    public function client(): Response
     {
         $settings = [
             'base' => url(trim((string) config('element-flow.path', 'element-flow'), '/')),

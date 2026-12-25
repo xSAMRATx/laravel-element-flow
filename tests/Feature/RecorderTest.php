@@ -17,6 +17,8 @@ class RecorderTest extends TestCase
         Route::get('/cvs/{id}', [CvController::class, 'show'])->name('cvs.show');
         Route::post('/cvs', [CvController::class, 'store'])->name('cvs.store');
         Route::get('/hello', fn () => '<html><body><h1>Hello</h1></body></html>');
+        Route::post('/secret', fn () => response()->json(['ok' => true]));
+        Route::get('/boom', fn () => throw new \RuntimeException('kaboom'));        Route::get('/hello', fn () => '<html><body><h1>Hello</h1></body></html>');
     }
 
     protected function setUp(): void
@@ -88,6 +90,39 @@ class RecorderTest extends TestCase
         $this->get('/hello?_element_flow=test-trace-4')->assertOk();
 
         $this->assertNotNull(app(TraceStore::class)->find('test-trace-4'));
+    }
+
+    public function test_secret_looking_fields_and_url_values_are_never_saved(): void
+    {
+        // Not only the exact config names: new_password, access_token, otp
+        // and a token in the URL query string must all stay out of the trace.
+        $this->postJson('/secret?api_token=LEAKME&ok=1', [
+            'new_password' => 'LEAK2',
+            'otp' => '123456',
+            'nested' => ['access_token' => 'LEAK3'],
+            'title' => 'visible',
+        ], ['X-Element-Flow' => 'test-trace-secret'])->assertOk();
+
+        $request = app(TraceStore::class)->find('test-trace-secret')['requests'][0];
+        $saved = json_encode($request);
+
+        foreach (['LEAKME', 'LEAK2', 'LEAK3', '123456'] as $secret) {
+            $this->assertStringNotContainsString($secret, $saved);
+        }
+        $this->assertSame('visible', $request['request']['input']['title']);
+        $this->assertStringContainsString('ok=1', $request['request']['url']);
+    }
+
+    public function test_a_request_that_throws_is_still_traced(): void
+    {
+        // The 500 is the trace you most want to see. The error itself must
+        // still reach Laravel's handler unchanged.
+        $response = $this->getJson('/boom', ['X-Element-Flow' => 'test-trace-boom']);
+        $this->assertSame(500, $response->getStatusCode());
+
+        $request = app(TraceStore::class)->find('test-trace-boom')['requests'][0];
+        $this->assertSame(500, $request['response']['status']);
+        $this->assertSame('kaboom', $request['exception']['message']);
     }
 
     public function test_the_click_script_is_added_to_html_pages(): void

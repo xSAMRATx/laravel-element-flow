@@ -19,6 +19,13 @@ class BladeAnnotatorTest extends TestCase
         $this->assertStringContainsString('<x-alert />', $out);
     }
 
+    public function test_a_quote_in_the_path_cannot_break_the_attribute(): void
+    {
+        $out = BladeAnnotator::annotate('<div></div>', base_path('resources/views/my"view.blade.php'));
+
+        $this->assertStringContainsString('data-ef-src="resources/views/my&quot;view.blade.php:1"', $out);
+    }
+
     public function test_vendor_views_are_left_alone(): void
     {
         $this->assertSame('<div></div>', BladeAnnotator::annotate('<div></div>', base_path('vendor/foo/view.blade.php')));

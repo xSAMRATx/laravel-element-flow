@@ -43,16 +43,32 @@ class TraceRequests
         $request->query->remove('_element_flow');
         $request->request->remove('_element_flow');
 
-        $response = $next($request);
+        try {
+            $response = $next($request);
+        } catch (Throwable $e) {
+            // The request blew up: still save the trace (that is the one you
+            // clicked to see), close the recorder, then let Laravel render
+            // the error exactly as it would without us.
+            $failed = new Response('', 500);
+            $failed->exception = $e;
+            $this->save($traceId, $request, $failed);
 
+            throw $e;
+        }
+
+        $this->save($traceId, $request, $response);
+
+        return $this->injectScript($request, $response);
+    }
+
+    private function save(string $traceId, Request $request, Response $response): void
+    {
         try {
             $user = $request->user();
             $this->store->saveRequest($traceId, $this->recorder->finish($response, $user ? get_class($user).' #'.$user->getAuthIdentifier() : null));
         } catch (Throwable) {
             // Saving a trace must never break your app.
         }
-
-        return $this->injectScript($request, $response);
     }
 
     private function traceId(Request $request): ?string

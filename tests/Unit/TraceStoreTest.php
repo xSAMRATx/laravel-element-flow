@@ -63,6 +63,24 @@ class TraceStoreTest extends TestCase
         $this->assertSame([1, 2], array_column($trace['requests'], 'n'));
     }
 
+    public function test_foreign_folders_are_never_listed_pruned_or_cleared(): void
+    {
+        // A wrong storage path must not delete somebody else's folders:
+        // only folders that really hold a trace are ours to touch.
+        $store = new TraceStore(new Filesystem, $this->dir, 1);
+        (new Filesystem)->ensureDirectoryExists($this->dir.'/important-stuff');
+        file_put_contents($this->dir.'/important-stuff/keep.txt', 'keep me');
+        (new Filesystem)->ensureDirectoryExists($this->dir.'/empty-but-valid-id');
+
+        $store->saveElement('trace-01', ['tag' => 'a']);
+        $store->saveElement('trace-02', ['tag' => 'b']); // prunes trace-01 (keep = 1)
+
+        $this->assertSame(['trace-02'], array_column($store->all(), 'id'));
+        $this->assertSame(1, $store->clear(true));
+        $this->assertFileExists($this->dir.'/important-stuff/keep.txt');
+        $this->assertDirectoryExists($this->dir.'/empty-but-valid-id');
+    }
+
     public function test_unsafe_ids_are_rejected(): void
     {
         $this->assertFalse(TraceStore::validId('../../etc'));
