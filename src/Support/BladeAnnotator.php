@@ -39,7 +39,7 @@ class BladeAnnotator
         foreach (array_reverse($matches[1]) as [$tag, $offset]) {
             $insertAt = $offset + strlen($tag);
             $line = substr_count($template, "\n", 0, $offset) + 1;
-            $template = substr($template, 0, $insertAt).' data-ef-src="'.$relative.':'.$line.'"'.substr($template, $insertAt);
+            $template = substr($template, 0, $insertAt).' data-ef-src="'.htmlspecialchars($relative.':'.$line, ENT_QUOTES, 'UTF-8').'"'.substr($template, $insertAt);
         }
 
         return $template;

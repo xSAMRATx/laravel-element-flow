@@ -79,10 +79,26 @@ class TraceStore
      */
     public function all(): array
     {
-        $ids = array_map('basename', glob($this->path.'/*', GLOB_ONLYDIR) ?: []);
+        $ids = array_map('basename', $this->traceDirs());
         rsort($ids);
 
         return array_values(array_filter(array_map(fn ($id) => $this->find($id), $ids)));
+    }
+
+    /**
+     * Only real trace folders. Anything else that happens to sit in the
+     * storage folder is never listed, pruned or cleared: a wrong
+     * ELEMENT_FLOW_STORAGE path must not delete somebody else's folders.
+     *
+     * @return string[]
+     */
+    private function traceDirs(): array
+    {
+        return array_values(array_filter(
+            glob($this->path.'/*', GLOB_ONLYDIR) ?: [],
+            fn ($dir) => self::validId(basename($dir))
+                && (is_file($dir.'/element.json') || (glob($dir.'/request-*.json') ?: []) !== []),
+        ));
     }
 
     public function latest(): ?array
@@ -113,7 +129,7 @@ class TraceStore
     {
         $count = 0;
 
-        foreach (glob($this->path.'/*', GLOB_ONLYDIR) ?: [] as $dir) {
+        foreach ($this->traceDirs() as $dir) {
             if ($includePinned || ! is_file($dir.'/pinned')) {
                 $this->files->deleteDirectory($dir);
                 $count++;
@@ -128,7 +144,7 @@ class TraceStore
      */
     public function prune(): void
     {
-        $unpinned = array_filter(glob($this->path.'/*', GLOB_ONLYDIR) ?: [], fn ($dir) => ! is_file($dir.'/pinned'));
+        $unpinned = array_filter($this->traceDirs(), fn ($dir) => ! is_file($dir.'/pinned'));
         rsort($unpinned);
 
         foreach (array_slice($unpinned, max(1, $this->keep)) as $dir) {

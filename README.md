@@ -187,7 +187,7 @@ Only requests that come from an Alt+click (or `element-flow:trace`). Normal requ
 - The response: status, type (HTML page, JSON, PDF download, redirect...), size, time, memory
 - Exceptions with the exact line and the path through your code
 
-Passwords and tokens in form data are hidden (see `hide_fields` in the config).
+Passwords and tokens are hidden in traces: form fields, secret-looking field names (`new_password`, `access_token`, `otp`, ...) and secret values in URL query strings (see `hide_fields` in the config).
 
 ## Separate frontend (Nuxt, Vue CLI, React SPA on another port)
 

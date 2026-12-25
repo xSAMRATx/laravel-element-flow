@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Secret-looking fields (`new_password`, `access_token`, `otp`, ...) and secret values in URL query strings are now hidden in traces, not only the exact `hide_fields` names. Outgoing HTTP client URLs are masked the same way.
+- Only real trace folders are listed, pruned or cleared. A wrong `ELEMENT_FLOW_STORAGE` path can no longer delete other folders that happen to sit there.
+- A request that throws is still traced (status 500 + the exception), and the recorder is always closed afterwards.
+- A quote in a Blade view path can no longer break the `data-ef-src` attribute.
+
 ## v0.1.0 (first release)
 
 

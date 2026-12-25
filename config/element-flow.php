@@ -94,7 +94,9 @@ return [
     ],
 
     /*
-    | Request fields whose values are hidden in traces.
+    | Request fields whose values are hidden in traces. Fields whose name
+    | merely looks secret (new_password, access_token, otp, ...) and secret
+    | values in URL query strings are hidden too, listed here or not.
     */
     'hide_fields' => ['password', 'password_confirmation', 'current_password', 'token', '_token', 'secret', 'card', 'cvv', 'api_key'],
 
