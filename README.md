@@ -1,5 +1,9 @@
 # Laravel Element Flow
 
+[![Latest version on Packagist](https://img.shields.io/packagist/v/xsamratx/laravel-element-flow.svg)](https://packagist.org/packages/xsamratx/laravel-element-flow)
+[![Total downloads](https://img.shields.io/packagist/dt/xsamratx/laravel-element-flow.svg)](https://packagist.org/packages/xsamratx/laravel-element-flow)
+[![License](https://img.shields.io/packagist/l/xsamratx/laravel-element-flow.svg)](LICENSE)
+
 **Alt+click any button in your Laravel app and see its whole journey, step by step, with `file:line` for every step.**
 
 You get the HTML element, where it is written, its CSS, the JavaScript that runs, the request it sends, and then everything Laravel does: route, middleware, controller, validation, permissions, database queries, events, jobs, mail, views and the response. Every `file:line` is a link that opens that exact line in your editor (a plain click on the web page; Ctrl+click is only for the terminal output).
@@ -19,9 +23,14 @@ It is made for **learning and understanding code**: your own old code, a new pro
 
 It's a dev-only package, so install it with `--dev`. Requires PHP 8.2+ and Laravel 11 or 12.
 
-### Option A: straight from GitHub (works now)
+The package is live on [Packagist](https://packagist.org/packages/xsamratx/laravel-element-flow):
 
-Until the package is on Packagist, tell Composer where to find it, then require it:
+```bash
+composer require --dev xsamratx/laravel-element-flow
+php artisan view:clear
+```
+
+Want the newest unreleased code from GitHub instead? Tell Composer where to find it, then require the `dev-master` version:
 
 ```bash
 composer config repositories.element-flow '{"type": "vcs", "url": "https://github.com/xSAMRATx/laravel-element-flow", "no-api": true}'
@@ -29,16 +38,7 @@ composer require xsamratx/laravel-element-flow:dev-master --dev
 php artisan view:clear
 ```
 
-The first line adds a `repositories` entry to your project's `composer.json`. `"no-api": true` makes Composer download with plain git instead of the GitHub API, so you won't hit GitHub's 60-calls-per-hour limit or get asked for a token. Commit it if your team should get the package too.
-
-### Option B: from Packagist (once it's published)
-
-```bash
-composer require xsamratx/laravel-element-flow --dev
-php artisan view:clear
-```
-
-Moving from Option A to B later? Remove the GitHub entry first: `composer config --unset repositories.element-flow`.
+The first line adds a `repositories` entry to your project's `composer.json`. `"no-api": true` makes Composer download with plain git instead of the GitHub API, so you won't hit GitHub's 60-calls-per-hour limit or get asked for a token. To go back to the Packagist release, remove the GitHub entry first: `composer config --unset repositories.element-flow`.
 
 ### Update to the latest version
 
@@ -285,4 +285,4 @@ MIT. Made by [MD. ABDUL AZIZ SAMRAT](https://xsamratx.github.io/).
 
 ## Maintainer
 
-Publishing checklist (Windows test, tagging, Packagist): [docs/PUBLISH.md](docs/PUBLISH.md).
+Release checklist for new versions (tagging, Packagist): [docs/PUBLISH.md](docs/PUBLISH.md).
